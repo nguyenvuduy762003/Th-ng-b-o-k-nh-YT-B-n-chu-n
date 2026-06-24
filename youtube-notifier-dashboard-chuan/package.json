@@ -1,0 +1,21 @@
+{
+  "name": "youtube-notifier-dashboard-chuan",
+  "version": "3.0.0",
+  "description": "Dashboard quản lý kênh YouTube và Telegram Groups, có đăng nhập admin",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "helmet": "^8.0.0",
+    "node-cron": "^3.0.3",
+    "nodemailer": "^6.9.16",
+    "xml2js": "^0.6.2"
+  }
+}

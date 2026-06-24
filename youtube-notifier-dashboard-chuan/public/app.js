@@ -1,0 +1,56 @@
+const $ = (id) => document.getElementById(id);
+let state = { user:null, channels:[], groups:[], page:'channels' };
+
+async function api(path, options={}){
+  const res = await fetch(path, { ...options, credentials:'same-origin', headers:{ 'Content-Type':'application/json', ...(options.headers||{}) }});
+  const data = await res.json().catch(()=>({}));
+  if(res.status === 401) showLogin();
+  if(!res.ok || data.ok === false) throw new Error(data.error || data.message || 'Có lỗi xảy ra');
+  return data;
+}
+function showLogin(){ $('loginScreen').classList.remove('hidden'); $('app').classList.add('hidden'); }
+function showApp(){ $('loginScreen').classList.add('hidden'); $('app').classList.remove('hidden'); }
+function msg(t){ $('loginMsg').textContent = t || ''; }
+function toast(t){ const x=document.createElement('div'); x.className='toast'; x.textContent=t; document.body.appendChild(x); setTimeout(()=>x.remove(),2500); }
+function esc(s){ return String(s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'); }
+function fmtDate(s){ if(!s) return 'Chưa kiểm tra'; try{return new Date(s).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'2-digit'});}catch{return s} }
+function relative(s){ if(!s) return ''; const diff=Date.now()-new Date(s).getTime(); if(diff<0) return ''; const h=Math.floor(diff/3600000); if(h<1)return 'vừa xong'; if(h<24)return `${h} giờ trước`; return `${Math.floor(h/24)} ngày trước`; }
+
+async function init(){ try{ const me=await api('/api/auth/me'); if(!me.user) return showLogin(); state.user=me.user; showApp(); await loadDashboard(); }catch{ showLogin(); } }
+$('loginBtn').onclick = async()=>{ try{ msg('Đang đăng nhập...'); const data=await api('/api/auth/login',{method:'POST',body:JSON.stringify({login:$('loginInput').value.trim(),password:$('passwordInput').value})}); state.user=data.user; msg(''); showApp(); await loadDashboard(); }catch(e){ msg(e.message); } };
+$('showForgot').onclick = ()=>$('forgotBox').classList.toggle('hidden');
+$('forgotBtn').onclick = async()=>{ try{ msg('Đang gửi...'); const data=await api('/api/auth/forgot-password',{method:'POST',body:JSON.stringify({email:$('forgotEmail').value.trim()})}); msg(data.message); if(data.devResetLink){ $('devReset').classList.remove('hidden'); $('devReset').innerHTML=`<a href="${esc(data.devResetLink)}">${esc(data.devResetLink)}</a>`; } }catch(e){ msg(e.message); } };
+$('logoutBtn').onclick = async()=>{ try{ await api('/api/auth/logout',{method:'POST',body:'{}'}); }catch{} showLogin(); };
+
+document.querySelectorAll('.nav-item').forEach(btn=>{ btn.onclick=()=>{ document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); state.page=btn.dataset.page; document.querySelectorAll('.main .page').forEach(p=>p.classList.add('hidden')); $(`${state.page}Page`).classList.remove('hidden'); }; });
+async function loadDashboard(){ const data=await api('/api/dashboard'); state.channels=data.channels||[]; state.groups=data.groups||[]; renderChannels(); renderGroups(); }
+function renderChannels(){
+  const q=$('channelSearch').value.trim().toLowerCase(); const fav=$('favoriteFilter').checked; let rows=state.channels;
+  if(q) rows=rows.filter(c=>(c.url||'').toLowerCase().includes(q)||(c.name||'').toLowerCase().includes(q)||(c.channelId||'').toLowerCase().includes(q));
+  if(fav) rows=rows.filter(c=>c.favorite);
+  $('channelCount').textContent=`${state.channels.length} kênh`; $('pageInfo').textContent=`1-${rows.length} của ${state.channels.length} kênh`;
+  $('channelsTbody').innerHTML=rows.map(c=>`<tr><td class="small"><input type="checkbox"></td><td><div class="url">${esc(c.url||c.name)}</div><div class="hint">${esc(c.channelId||'')}</div></td><td>${c.latestVideo?`<a class="video-link" href="${esc(c.latestVideo)}" target="_blank">⌘ Xem ngay</a>`:`<span class="hint">Chưa có dữ liệu</span>`}</td><td class="date">${fmtDate(c.lastPublishedAt)}<small>${relative(c.lastPublishedAt)}</small></td><td><span class="group-pill">${esc(c.groupName||'Chưa chọn group')} ×</span></td><td><label class="switch ${c.active?'on':''}"><input type="checkbox" ${c.active?'checked':''} onchange="toggleChannel('${c.id}','active',this.checked)"><span></span></label></td><td><div class="actions"><button class="icon-btn" onclick="toggleChannel('${c.id}','favorite',${!c.favorite})">${c.favorite?'★':'☆'}</button><button class="icon-btn purple" onclick="editChannel('${c.id}')">⊞</button><button class="icon-btn danger" onclick="deleteChannel('${c.id}')">♲</button></div></td></tr>`).join('');
+}
+function renderGroups(){
+  $('groupCount').textContent=`${state.groups.length} nhóm`;
+  $('groupsTbody').innerHTML=state.groups.map(g=>`<tr><td><b style="color:var(--purple)">${esc(g.name)}</b></td><td><span style="color:var(--blue)">⌘ ${esc(g.chatId)}</span></td><td>${esc(g.botTokenMasked||'')}</td><td><span class="badge">${g.channelCount||0} kênh</span></td><td><div class="actions"><button class="icon-btn" onclick="editGroup('${g.id}')">♨</button><button class="icon-btn purple" onclick="testGroup('${g.id}')">✉</button><button class="icon-btn danger" onclick="deleteGroup('${g.id}')">♲</button></div></td></tr>`).join('');
+}
+$('channelSearch').oninput=renderChannels; $('favoriteFilter').onchange=renderChannels;
+function openModal(title,html){ $('modalTitle').textContent=title; $('modalBody').innerHTML=html; $('modal').classList.remove('hidden'); }
+function closeModal(){ $('modal').classList.add('hidden'); } window.closeModal=closeModal; $('closeModal').onclick=closeModal;
+$('openAddGroup').onclick=()=>openModal('Tạo Group mới',`<div class="form-grid"><label>Tên Group<input id="groupName" placeholder="Nhóm Telegram mặc định"></label><label>Telegram Chat ID / Group ID<input id="groupChatId" placeholder="-100xxxxxxxx hoặc 123456789"></label><label>Bot Token<input id="groupBotToken" placeholder="123456789:ABC..." type="password"></label><p class="hint">Bot phải được thêm vào group và có quyền gửi tin nhắn.</p></div><div class="form-actions"><button class="white-btn" onclick="closeModal()">Hủy</button><button class="purple-btn" onclick="saveGroup()">Lưu Group</button></div>`);
+async function saveGroup(){ try{ await api('/api/groups',{method:'POST',body:JSON.stringify({name:$('groupName').value,chatId:$('groupChatId').value,botToken:$('groupBotToken').value})}); closeModal(); toast('Đã lưu group'); await loadDashboard(); }catch(e){ toast(e.message); } } window.saveGroup=saveGroup;
+function editGroup(id){ const g=state.groups.find(x=>x.id===id); if(!g)return; openModal('Sửa Group',`<div class="form-grid"><label>Tên Group<input id="groupName" value="${esc(g.name)}"></label><label>Telegram Chat ID / Group ID<input id="groupChatId" value="${esc(g.chatId)}"></label><label>Bot Token mới nếu muốn đổi<input id="groupBotToken" placeholder="Để trống nếu không đổi" type="password"></label></div><div class="form-actions"><button class="white-btn" onclick="closeModal()">Hủy</button><button class="purple-btn" onclick="updateGroup('${id}')">Cập nhật</button></div>`); } window.editGroup=editGroup;
+async function updateGroup(id){ try{ await api(`/api/groups/${id}`,{method:'PUT',body:JSON.stringify({name:$('groupName').value,chatId:$('groupChatId').value,botToken:$('groupBotToken').value})}); closeModal(); await loadDashboard(); }catch(e){ toast(e.message); } } window.updateGroup=updateGroup;
+async function deleteGroup(id){ if(!confirm('Xóa group này?'))return; await api(`/api/groups/${id}`,{method:'DELETE'}); await loadDashboard(); } window.deleteGroup=deleteGroup;
+async function testGroup(id){ try{ const d=await api(`/api/test-group/${id}`,{method:'POST',body:'{}'}); toast(d.message||'Đã gửi test'); }catch(e){ toast(e.message); } } window.testGroup=testGroup;
+$('openAddChannel').onclick=()=>{ if(!state.groups.length)return toast('Bạn cần tạo Group Telegram trước.'); const opts=state.groups.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join(''); openModal('Thêm kênh',`<div class="form-grid"><label>Tên gợi nhớ<input id="channelName" placeholder="Ví dụ: Kênh MMA"></label><label>Link kênh YouTube / Channel ID<input id="channelUrl" placeholder="https://youtube.com/@kenh hoặc UC..."></label><label>Thuộc nhóm<select id="channelGroup">${opts}</select></label><label class="checkline"><input id="channelActive" type="checkbox" checked> Kích hoạt thông báo</label><p class="hint">Không cần tài khoản/mật khẩu YouTube. Chỉ theo dõi dữ liệu public của kênh.</p></div><div class="form-actions"><button class="white-btn" onclick="closeModal()">Hủy</button><button class="purple-btn" onclick="saveChannel()">Lưu kênh</button></div>`); };
+async function saveChannel(){ try{ await api('/api/channels',{method:'POST',body:JSON.stringify({name:$('channelName').value,url:$('channelUrl').value,groupId:$('channelGroup').value,active:$('channelActive').checked})}); closeModal(); toast('Đã thêm kênh'); await loadDashboard(); }catch(e){ toast(e.message); } } window.saveChannel=saveChannel;
+function editChannel(id){ const c=state.channels.find(x=>x.id===id); if(!c)return; const opts=state.groups.map(g=>`<option value="${esc(g.id)}" ${g.id===c.groupId?'selected':''}>${esc(g.name)}</option>`).join(''); openModal('Sửa kênh',`<div class="form-grid"><label>Tên gợi nhớ<input id="channelName" value="${esc(c.name)}"></label><label>Thuộc nhóm<select id="channelGroup">${opts}</select></label></div><div class="form-actions"><button class="white-btn" onclick="closeModal()">Hủy</button><button class="purple-btn" onclick="updateChannel('${id}')">Cập nhật</button></div>`); } window.editChannel=editChannel;
+async function updateChannel(id){ try{ await api(`/api/channels/${id}`,{method:'PUT',body:JSON.stringify({name:$('channelName').value,groupId:$('channelGroup').value})}); closeModal(); await loadDashboard(); }catch(e){ toast(e.message); } } window.updateChannel=updateChannel;
+async function toggleChannel(id,field,value){ try{ await api(`/api/channels/${id}`,{method:'PUT',body:JSON.stringify({[field]:value})}); const c=state.channels.find(x=>x.id===id); if(c)c[field]=value; renderChannels(); }catch(e){ toast(e.message); } } window.toggleChannel=toggleChannel;
+async function deleteChannel(id){ if(!confirm('Xóa kênh này?'))return; await api(`/api/channels/${id}`,{method:'DELETE'}); await loadDashboard(); } window.deleteChannel=deleteChannel;
+$('deleteAllBtn').onclick=async()=>{ if(!confirm('Xóa toàn bộ kênh?'))return; await api('/api/channels',{method:'DELETE'}); await loadDashboard(); };
+$('checkNowBtn').onclick=async()=>{ try{ toast('Đang kiểm tra video mới...'); await api('/api/check-now',{method:'POST',body:JSON.stringify({force:false})}); toast('Đã kiểm tra xong'); await loadDashboard(); }catch(e){ toast(e.message); } };
+$('exportBtn').onclick=()=>{ const csv=['Kênh,Group,Kích hoạt,Video mới nhất,Ngày đăng'].concat(state.channels.map(c=>`"${(c.url||'').replaceAll('"','""')}","${(c.groupName||'').replaceAll('"','""')}","${c.active?'Bật':'Tắt'}","${(c.latestVideo||'').replaceAll('"','""')}","${fmtDate(c.lastPublishedAt)}"`)).join('\n'); const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='channels.csv'; a.click(); };
+init();

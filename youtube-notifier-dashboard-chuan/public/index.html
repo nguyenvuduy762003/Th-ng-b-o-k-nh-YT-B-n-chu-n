@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>YouTube Notify Dashboard</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="paw">♣</div>
+      <h1>Đăng nhập Admin</h1>
+      <p>Đăng nhập để quản lý kênh YouTube và Telegram Groups.</p>
+      <label>Tài khoản hoặc Gmail</label>
+      <input id="loginInput" placeholder="admin hoặc email" autocomplete="username" />
+      <label>Mật khẩu</label>
+      <input id="passwordInput" type="password" placeholder="Nhập mật khẩu" autocomplete="current-password" />
+      <button id="loginBtn" class="primary full">Đăng nhập</button>
+      <button id="showForgot" class="link-btn">Quên mật khẩu?</button>
+      <div id="forgotBox" class="forgot hidden">
+        <label>Gmail lấy lại mật khẩu</label>
+        <input id="forgotEmail" type="email" placeholder="yourgmail@gmail.com" />
+        <button id="forgotBtn" class="secondary full">Gửi link reset</button>
+        <div id="devReset" class="dev-reset hidden"></div>
+      </div>
+      <div id="loginMsg" class="message"></div>
+    </div>
+  </div>
+
+  <div id="app" class="app hidden">
+    <aside class="sidebar">
+      <div class="logo">♣</div>
+      <nav>
+        <button class="nav-item active" data-page="channels">⌂ Quản lý kênh</button>
+        <button class="nav-item" data-page="groups">♙ Quản lý Groups</button>
+        <button class="nav-item" data-page="pricing">▣ Bảng giá</button>
+        <button class="nav-item" data-page="history">◷ Lịch sử gói</button>
+        <button class="nav-item" data-page="support">♬ Hỗ trợ</button>
+      </nav>
+      <button id="logoutBtn" class="logout">⇱ Đăng xuất</button>
+    </aside>
+
+    <main class="main">
+      <section id="channelsPage" class="page">
+        <div class="panel">
+          <div class="toolbar">
+            <div class="search"><span>⌕</span><input id="channelSearch" placeholder="Tìm theo ID hoặc tên kênh..." /></div>
+            <label class="checkline"><input id="favoriteFilter" type="checkbox" /> ☆ Yêu thích</label>
+            <span id="channelCount" class="badge">0 kênh</span>
+            <div class="spacer"></div>
+            <button id="checkNowBtn" class="select">Vừa đăng video</button>
+            <button id="deleteAllBtn" class="danger-text">♲ Xóa hết</button>
+            <button id="exportBtn" class="white-btn">⇩ Excel</button>
+            <button id="openAddChannel" class="purple-btn">＋ Thêm kênh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th class="small"><input type="checkbox" /></th><th>Kênh Youtube</th><th>Video mới nhất</th><th>Ngày đăng</th><th>Thuộc nhóm</th><th>Kích hoạt</th><th></th></tr></thead>
+              <tbody id="channelsTbody"></tbody>
+            </table>
+          </div>
+          <div class="pagination"><span id="pageInfo">1-0 của 0 kênh</span><button disabled>‹</button><button class="page-num">1</button><button disabled>›</button><button class="white-btn">10 / page</button></div>
+        </div>
+      </section>
+
+      <section id="groupsPage" class="page hidden">
+        <div class="group-panel">
+          <div class="page-title"><span></span><h2>Quản lý Nhóm</h2><b id="groupCount">0 nhóm</b><div class="spacer"></div><button id="openAddGroup" class="purple-btn">＋ Tạo Group mới</button></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Tên Group</th><th>Link Telegram Group / Chat ID</th><th>Bot Token</th><th>Số kênh</th><th>Hành động</th></tr></thead>
+              <tbody id="groupsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+      <section id="pricingPage" class="page hidden"><div class="empty"><h2>Bảng giá</h2><p>Trang này để bạn thêm gói dịch vụ Free / Pro / VIP sau.</p></div></section>
+      <section id="historyPage" class="page hidden"><div class="empty"><h2>Lịch sử gói</h2><p>Hiển thị lịch sử thanh toán/gia hạn của khách hàng.</p></div></section>
+      <section id="supportPage" class="page hidden"><div class="empty"><h2>Hỗ trợ</h2><p>Thông tin hỗ trợ khách hàng.</p></div></section>
+    </main>
+  </div>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head"><h3 id="modalTitle">Thêm</h3><button id="closeModal">×</button></div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>
